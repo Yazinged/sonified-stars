@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05070d">
+<title>Sonified Stars — Every star has a rhythm</title>
+<meta name="description" content="Listen to the changing light of RR Lyrae stars. A sonification of real Gaia DR3 light-curve parameters.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-stage="loading">
+
+<canvas id="field" aria-label="Star field: each point is an RR Lyrae star positioned by period (left to right) and amplitude (bottom to top). Click a star to hear it." role="img"></canvas>
+
+<!-- ============ Opening ============ -->
+<div id="intro" class="overlay intro" aria-labelledby="introTitle">
+  <div class="intro-inner">
+    <h1 id="introTitle" class="intro-title">SONIFIED STARS</h1>
+    <p class="intro-sub">Every star has a rhythm.</p>
+    <p class="intro-desc">Listen to the changing light of RR&nbsp;Lyrae stars.</p>
+    <div class="intro-actions">
+      <button id="btnEnter" class="btn-enter" type="button" disabled>
+        <span class="btn-enter-label">Enter</span>
+      </button>
+      <button id="btnHowIntro" class="link-quiet" type="button">How does this work?</button>
+    </div>
+    <p id="loadStatus" class="intro-status" aria-live="polite">Loading stellar light curves…</p>
+  </div>
+  <p class="intro-foot">Sound on recommended</p>
+</div>
+
+<p id="introLine" class="intro-line" aria-hidden="true">Each point is a variable star. Its changing brightness has been translated into sound.</p>
+
+<!-- ============ Top bar ============ -->
+<header id="topbar" class="topbar" aria-label="Controls">
+  <div class="brand">
+    <span class="wordmark">SONIFIED STARS</span>
+    <span class="brand-note">RR Lyrae · Gaia DR3</span>
+  </div>
+  <nav class="controls" aria-label="Modes">
+    <button id="btnPlay" class="ctl ctl-icon" type="button" aria-pressed="false" title="Play / pause (Space)" aria-label="Pause">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path class="ico-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="ico-play" d="M5 3l8 5-8 5z"/></svg>
+    </button>
+    <button id="btnSweep" class="ctl" type="button" aria-pressed="false" title="Sweep: scan the population from short to long periods">Sweep</button>
+    <button id="btnCluster" class="ctl ctl-cluster" type="button" aria-pressed="false" title="Play the cluster (C)">Play the cluster</button>
+    <span class="ctl-sep" aria-hidden="true"></span>
+    <button id="btnScience" class="ctl" type="button" aria-pressed="false" title="Show science (S)">Show science</button>
+    <button id="btnSearch" class="ctl ctl-icon" type="button" title="Search stars (/)" aria-label="Search stars" aria-expanded="false" aria-controls="search">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 10l4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    </button>
+    <button id="btnSettings" class="ctl ctl-icon" type="button" title="Sound settings" aria-label="Sound settings" aria-expanded="false" aria-controls="settings">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h6M12 4h2M2 8h2M8 8h6M2 12h8M14 12h0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10" cy="4" r="1.7" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="6" cy="8" r="1.7" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="1.7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    </button>
+    <button id="btnShot" class="ctl ctl-icon" type="button" title="Capture this composition as an image" aria-label="Capture image">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="9.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 4l1-1.8h3l1 1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8.7" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    </button>
+    <button id="btnHow" class="ctl ctl-icon" type="button" title="How it works" aria-label="How it works" aria-expanded="false" aria-controls="how">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.9.7-.9 1.3v.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".8" fill="currentColor"/></svg>
+    </button>
+  </nav>
+</header>
+
+<!-- ============ Hover preview ============ -->
+<div id="tooltip" class="tooltip" hidden aria-hidden="true">
+  <div class="tip-head"><span id="tipId" class="mono">S0000</span><span id="tipType" class="tip-type">RRab</span></div>
+  <dl class="tip-grid">
+    <dt>Period</dt><dd id="tipPeriod" class="mono">0.62 d</dd>
+    <dt>Amplitude</dt><dd id="tipAmp" class="mono">0.94 mag</dd>
+    <dt>Metallicity</dt><dd id="tipFeh" class="mono">−1.73 dex</dd>
+  </dl>
+  <canvas id="tipCurve" class="tip-curve" width="176" height="56" aria-hidden="true"></canvas>
+</div>
+
+<!-- ============ Detail panel ============ -->
+<aside id="detail" class="panel detail" hidden aria-label="Selected star">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <button id="btnDetailClose" class="icon-close" type="button" aria-label="Close details (Esc)">×</button>
+  <p class="eyebrow">Star</p>
+  <h2 id="detailId" class="detail-id mono">S0001</h2>
+  <p id="detailType" class="detail-type">RRab</p>
+  <dl class="detail-grid">
+    <div><dt>Period</dt><dd id="detailPeriod" class="mono">0.617 d</dd></div>
+    <div><dt>Amplitude</dt><dd id="detailAmp" class="mono">0.93 mag</dd></div>
+    <div><dt>[Fe/H]</dt><dd id="detailFeh" class="mono">−1.72</dd></div>
+  </dl>
+  <div class="lc-wrap">
+    <canvas id="detailCurve" class="detail-curve" width="300" height="124" aria-label="Folded light curve with phase marker" role="img"></canvas>
+    <div class="lc-caption"><span>phase 0</span><span id="detailPhase" class="mono">φ 0.00</span><span>1</span></div>
+  </div>
+  <div class="listen">
+    <div class="listen-head">
+      <p class="eyebrow">Listen</p>
+      <span id="detailState" class="listen-state">silent</span>
+    </div>
+    <dl class="map-grid">
+      <div><dt>Pitch</dt><dd id="mapPitch" class="mono">—</dd></div>
+      <div><dt>Intensity</dt><dd id="mapIntensity" class="mono">—</dd></div>
+      <div><dt>Timbre</dt><dd id="mapTimbre" class="mono">—</dd></div>
+      <div><dt>Cycle</dt><dd id="mapCycle" class="mono">—</dd></div>
+    </dl>
+    <canvas id="detailWave" class="detail-wave" width="300" height="36" aria-hidden="true"></canvas>
+  </div>
+  <div class="detail-actions">
+    <button id="btnDetailAdd" class="btn" type="button">Add voice</button>
+    <button id="btnDetailSolo" class="btn btn-ghost" type="button" aria-pressed="false">Solo</button>
+    <button id="btnDetailMute" class="btn btn-ghost" type="button" aria-pressed="false">Mute</button>
+    <button id="btnDetailFly" class="btn btn-ghost" type="button">Fly to</button>
+  </div>
+</aside>
+
+<!-- ============ Composition tray ============ -->
+<div id="tray" class="tray" hidden aria-label="Voices">
+  <div class="tray-head">
+    <span class="tray-title">Voices · <span id="trayCount" class="mono">0</span></span>
+    <div class="tray-tools">
+      <button id="btnRandom" class="tray-btn" type="button" title="Random constellation (R)">Random constellation</button>
+      <div class="preset-wrap">
+        <button id="btnPresets" class="tray-btn" type="button" aria-haspopup="true" aria-expanded="false">Presets</button>
+        <div id="presetMenu" class="menu" hidden role="menu">
+          <button type="button" role="menuitem" data-preset="rrab">RRab Chorus<small>representative RRab across periods</small></button>
+          <button type="button" role="menuitem" data-preset="rrc">RRc Choir<small>representative RRc stars</small></button>
+          <button type="button" role="menuitem" data-preset="poor">Metal-Poor Night<small>the metal-poor side of the sample</small></button>
+        </div>
+      </div>
+      <button id="btnReplay" class="tray-btn" type="button" title="Replay the selection">Replay</button>
+      <button id="btnClear" class="tray-btn" type="button" title="Clear all voices">Clear</button>
+    </div>
+  </div>
+  <div id="chips" class="chips" role="list"></div>
+</div>
+
+<!-- ============ Cluster controls ============ -->
+<div id="clusterBar" class="clusterbar" hidden aria-label="Cluster controls">
+  <div class="cluster-title">PLAY THE CLUSTER <span id="clusterHeard" class="mono cluster-heard">0 stars heard</span></div>
+  <div class="cluster-controls">
+    <div class="seg" role="group" aria-label="Density"><span class="seg-label">Density</span>
+      <button type="button" data-density="sparse">Sparse</button><button type="button" data-density="balanced" aria-pressed="true">Balanced</button><button type="button" data-density="dense">Dense</button></div>
+    <div class="seg" role="group" aria-label="Time"><span class="seg-label">Time</span>
+      <button type="button" data-ctime="slow">Slow</button><button type="button" data-ctime="normal" aria-pressed="true">Normal</button><button type="button" data-ctime="fast">Fast</button></div>
+    <div class="seg" role="group" aria-label="Space"><span class="seg-label">Space</span>
+      <button type="button" data-cspace="dry">Dry</button><button type="button" data-cspace="deep" aria-pressed="true">Deep</button></div>
+    <button id="btnClusterStop" class="btn-stop" type="button">Stop</button>
+  </div>
+</div>
+
+<!-- ============ Sweep controls ============ -->
+<div id="sweepBar" class="sweepbar" hidden aria-label="Sweep">
+  <span class="sweep-title">SWEEP</span>
+  <div class="sweep-track" aria-hidden="true"><div id="sweepProgress" class="sweep-progress"></div></div>
+  <span id="sweepReadout" class="mono sweep-readout">0.21 d</span>
+  <button id="btnSweepStop" class="btn-stop" type="button">Stop</button>
+</div>
+
+<!-- ============ Search ============ -->
+<div id="search" class="popover search" hidden>
+  <label class="sr-only" for="searchInput">Search by star ID or subtype</label>
+  <input id="searchInput" type="search" class="search-input mono" placeholder="Star ID or subtype…" autocomplete="off" spellcheck="false">
+  <ul id="searchResults" class="search-results" role="listbox"></ul>
+</div>
+
+<!-- ============ Settings ============ -->
+<div id="settings" class="popover settings" hidden aria-label="Sound settings">
+  <div class="set-row">
+    <label for="masterVol">Master volume</label>
+    <input id="masterVol" type="range" min="0" max="100" value="35">
+    <span id="masterVolVal" class="mono">35</span>
+  </div>
+  <div class="set-row">
+    <span class="set-label" id="lblPitch">Pitch</span>
+    <div class="seg" role="group" aria-labelledby="lblPitch">
+      <button type="button" data-pitch="quantized" aria-pressed="true" title="Snap periods to a minor pentatonic scale">Quantized</button>
+      <button type="button" data-pitch="scientific" title="Continuous log-frequency mapping; preserves relative frequency">Scientific</button>
+    </div>
+  </div>
+  <div class="set-row">
+    <span class="set-label" id="lblTime">Time scale</span>
+    <div class="seg" role="group" aria-labelledby="lblTime">
+      <button type="button" data-tscale="1">1×</button><button type="button" data-tscale="4" aria-pressed="true">4×</button><button type="button" data-tscale="16">16×</button><button type="button" data-tscale="64">64×</button>
+    </div>
+  </div>
+  <div class="set-row">
+    <span class="set-label" id="lblSpace">Space</span>
+    <div class="seg" role="group" aria-labelledby="lblSpace">
+      <button type="button" data-space="dry">Dry</button><button type="button" data-space="normal" aria-pressed="true">Normal</button><button type="button" data-space="deep">Deep</button>
+    </div>
+  </div>
+  <label class="set-check">
+    <input id="metalHarm" type="checkbox">
+    <span>Metallicity harmonics <small>artistic mapping — [Fe/H] subtly brightens the filter; metallicity has no sound</small></span>
+  </label>
+  <p class="set-note">Time scale is accelerated phase playback, not literal days. At 4× a 0.5-day star completes one cycle every 2 s.</p>
+</div>
+
+<!-- ============ How it works ============ -->
+<section id="how" class="overlay how" hidden aria-labelledby="howTitle">
+  <div class="how-card">
+    <button id="btnHowClose" class="icon-close" type="button" aria-label="Close">×</button>
+    <p class="eyebrow">How it works</p>
+    <h2 id="howTitle" class="how-title">FROM LIGHT TO SOUND</h2>
+    <div class="how-grid">
+      <div><h3>Period → Pitch</h3><p>Stars that pulse more quickly are mapped to higher notes. Periods are placed logarithmically between roughly C2 and C5; in Quantized mode they snap to a minor pentatonic scale so many stars stay listenable together.</p></div>
+      <div><h3>Amplitude → Intensity</h3><p>Larger changes in brightness produce stronger sonic motion: a deeper swell of loudness and filter through every cycle, with the overall level limited so no star is ever loud.</p></div>
+      <div><h3>Shape → Timbre</h3><p>The shape of the changing light alters the harmonic character of the sound. Each star's measured Fourier ratios (R21, R31) set the strength of its overtones, so asymmetric RRab pulses sound brighter and RRc sine-like curves sound rounder.</p></div>
+      <div><h3>Phase → Rhythm</h3><p>The folded light curve controls how the sound evolves through each cycle. The brightness pulse you see, the phase marker and the audio envelope all read the same clock.</p></div>
+    </div>
+    <p class="how-disclaimer"><strong>The stars do not literally produce these audible sounds. This is a sonification: astronomical measurements translated into musical parameters.</strong> Light curves are reconstructed from each star's published Fourier parameters; the [Fe/H] values are model predictions.</p>
+    <p class="how-data">Data: Gaia DR3 RR Lyrae (Clementini et al. 2023) light-curve parameters, 1,200-star sample · [Fe/H] predicted from the light curves.</p>
+    <div class="how-keys">
+      <span><kbd>Space</kbd> play / pause</span><span><kbd>C</kbd> cluster</span><span><kbd>S</kbd> science</span><span><kbd>R</kbd> random constellation</span><span><kbd>/</kbd> search</span><span><kbd>Esc</kbd> close</span><span><kbd>←↑→↓</kbd> move between stars · <kbd>Enter</kbd> select</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Capture preview ============ -->
+<div id="capture" class="overlay capture" hidden aria-label="Captured image">
+  <div class="capture-card">
+    <button id="btnCaptureClose" class="icon-close" type="button" aria-label="Close">×</button>
+    <img id="captureImg" alt="Captured star field composition">
+    <p id="captureSummary" class="capture-summary mono"></p>
+    <div class="capture-actions">
+      <a id="captureDownload" class="btn" download="sonified-stars.png" href="#">Download PNG</a>
+      <button id="btnCaptureCopy" class="btn btn-ghost" type="button">Copy summary</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="announce" class="sr-only" aria-live="polite"></div>
+<pre id="selftest" class="selftest" hidden></pre>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
